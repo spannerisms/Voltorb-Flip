@@ -4,24 +4,24 @@ StartTheGame:
 	PHK
 	PLB
 
-	LDA.w #NMIVector(NMI_DeletePressStart)
+	LDA.w #rtn(NMI_DeletePressStart)
 	JSR AddNMIVector
 
-	LDA.w #NMIVector(NMI_DrawVoltorbIcons)
+	LDA.w #rtn(NMI_DrawVoltorbIcons)
 	JSR AddNMIVector
 
-	LDA.w #NMIVector(NMI_WriteLevelAndControls)
+	LDA.w #rtn(NMI_WriteLevelAndControls)
 	JSR AddNMIVector
 
 	JSR BrightNoBG3
 	JSR WaitForNMI
 
-	LDA.w #NMIVector(NMI_CreateTextBox)
+	LDA.w #rtn(NMI_CreateTextBox)
 	JSR AddNMIVector
 
 	SEP #$20
 
-	LDA.b #$08
+	LDA.b #$01
 	STA.b LEVEL
 
 ;===================================================================================================
@@ -43,17 +43,17 @@ NewLevel:
 	REP #$20
 	SEP #$10
 
-	LDA.w #NMIVector(NMI_WriteLevelAndControls)
+	LDA.w #rtn(NMI_WriteLevelAndControls)
 	LDX.b MEMOING
 	BEQ .not_memoing
 
-	LDA.w #NMIVector(NMI_WriteLevelAndMemoing)
+	LDA.w #rtn(NMI_WriteLevelAndMemoing)
 
 .not_memoing
 	JSR AddNMIVector
 
 	SEP #$30
-	JSR TransferTilesAndWaitForNMI_wait1
+	JSR TransferTilesAndWaitForNMI.wait1
 
 	BRA .play
 
@@ -208,7 +208,7 @@ GameOver:
 	STA.b TMQ
 
 	LDX.b #120
-	JSR WaitForNMI_x_times
+	JSR WaitForNMI.x_times
 
 ;===================================================================================================
 
@@ -239,7 +239,7 @@ LevelLost:
 
 	REP #$20
 
-	LDA.w #NMIVector(NMI_WriteLevelNumber)
+	LDA.w #rtn(NMI_WriteLevelNumber)
 	JSR AddNMIVector
 
 	LDA.w #Dropped
@@ -274,7 +274,7 @@ ControlCursor:
 	JSR DisableCursor
 
 	LDX.b #20
-	JSR WaitForNMI_x_times
+	JSR WaitForNMI.x_times
 
 	JSR WaitForInput
 
@@ -427,6 +427,7 @@ ControlCursor:
 	LDA.b JOY1ANEW
 	AND.b #$03
 	TAX
+
 	LDY.b #$00
 	JSR ApplyMovementToCoordinate
 
@@ -435,6 +436,7 @@ ControlCursor:
 	LSR
 	LSR
 	TAX
+
 	INY
 	JSR ApplyMovementToCoordinate
 
@@ -458,7 +460,7 @@ ManuallyEndLevel:
 	JSR DisplayDarkTextBox
 
 	LDX.b #5
-	JSR WaitForNMI_x_times
+	JSR WaitForNMI.x_times
 
 .loop
 	LDX.b JOY1ANEW
@@ -494,7 +496,7 @@ BrightAndReturn:
 	JSR BrightNoBG3
 
 	LDX.b #20
-	JMP WaitForNMI_x_times
+	JMP WaitForNMI.x_times
 
 ;===================================================================================================
 
@@ -515,6 +517,16 @@ LevelCleared:
 	LDX.b #CURSTREAK
 	JSR IncrementGameCounter
 
+	LDA.b VOLTORBS
+	CLC
+	ADC.b FLIPPED
+	CMP.b #25
+	BNE .not_full_clear
+
+	LDX.b #FULLCLEARS
+	JSR IncrementGameCounter
+
+.not_full_clear
 	LDA.b LEVEL
 	CMP.w MAXLEVEL
 	BCC .not_new_best
@@ -605,7 +617,7 @@ LevelCleared:
 
 	REP #$20
 
-	LDA.w #NMIVector(NMI_WriteLevelNumber)
+	LDA.w #rtn(NMI_WriteLevelNumber)
 	JSR AddNMIVector
 
 	LDA.w #Advanced
@@ -774,25 +786,25 @@ FlipTile:
 ;---------------------------------------------------------------------------------------------------
 
 .not_voltorb
-	JSR TransferTilesAndWaitForNMI_wait2
+	JSR TransferTilesAndWaitForNMI.wait2
 
 	LDX.b CURSOR
 	LDA.b #$80
 	STA.w TILEMEMO,X
 
-	JSR TransferTilesAndWaitForNMI_wait1
+	JSR TransferTilesAndWaitForNMI.wait1
 
 	LDX.b CURSOR
 	LDA.b #$81
 	STA.w TILEDISP,X
 
-	JSR TransferTilesAndWaitForNMI_flipping
+	JSR TransferTilesAndWaitForNMI.flipping
 
 	LDX.b CURSOR
 	LDA.b #$82
 	STA.w TILEDISP,X
 
-	JSR TransferTilesAndWaitForNMI_flipping
+	JSR TransferTilesAndWaitForNMI.flipping
 
 	LDX.b CURSOR
 
@@ -803,14 +815,14 @@ FlipTile:
 	ORA.b #$08
 	STA.w TILEDISP,X
 
-	JSR TransferTilesAndWaitForNMI_flipping
+	JSR TransferTilesAndWaitForNMI.flipping
 
 	LDX.b CURSOR
 	LDA.w TILEDISP,X
 	ORA.b #$8C
 	STA.w TILEDISP,X
 
-	JMP TransferTilesAndWaitForNMI_flipping
+	JMP TransferTilesAndWaitForNMI.flipping
 
 ;===================================================================================================
 
@@ -872,7 +884,7 @@ BuildLevel:
 	BEQ .no_twos
 
 	LDA.b #$02
-	JSR AddTilesToBoard
+	JSR .fill_tiles
 
 .no_twos
 	; distribute 3s
@@ -880,13 +892,14 @@ BuildLevel:
 	BEQ .no_threes
 
 	LDA.b #$03
-	JSR AddTilesToBoard
+	JSR .fill_tiles
 
 .no_threes
 	; distribute voltorbs
 	LDY.b SAFESCRATCH+2
+	STY.b VOLTORBS
 	LDA.b #$00
-	JSR AddTilesToBoard
+	JSR .fill_tiles
 
 	CLC
 	LDA.b SAFESCRATCH+0
@@ -902,11 +915,15 @@ BuildLevel:
 	STA.b SCRATCH
 
 .next_swap
+	REP #$20
+
 	JSR Random25
 	TAX
 
 	JSR Random25
 	TAY
+
+	SEP #$20
 
 	LDA.w TILEVAL,X
 	XBA
@@ -942,19 +959,19 @@ BuildLevel:
 
 	REP #$20
 
-	LDA.w #NMIVector(NMI_WriteLevelNumber)
+	LDA.w #rtn(NMI_WriteLevelNumber)
 	JSR AddNMIVector
 
 	RTS
 
-;===================================================================================================
+;---------------------------------------------------------------------------------------------------
 
-AddTilesToBoard:
+.fill_tiles
 	STA.w TILEVAL,X
 
 	INX
 	DEY
-	BNE AddTilesToBoard
+	BNE .fill_tiles
 
 	RTS
 
@@ -962,8 +979,6 @@ AddTilesToBoard:
 
 Random25:
 	JSR Random
-
-	REP #$20
 
 	AND.w #$00FF
 
@@ -976,7 +991,6 @@ Random25:
 	ADC.b SCRATCH+4
 	ADC.b SCRATCH+2
 
-	SEP #$20
 	XBA
 
 	RTS

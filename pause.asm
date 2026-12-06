@@ -1,7 +1,7 @@
 PrepareHelpBox:
 	REP #$30
 
-	LDA.w #NMIVector(NMI_DeleteAllTextChars)
+	LDA.w #rtn(NMI_DeleteAllTextChars)
 	JSR AddVectorAndWaitForNMI
 
 	LDX.w #$0000
@@ -102,10 +102,10 @@ PrepareHelpBox:
 
 	JSR ConfigureForPause
 
-	LDA.w #NMIVector(NMI_TransferPauseMenu)
+	LDA.w #rtn(NMI_TransferPauseMenu)
 	JSR AddVectorAndWaitForNMI
 
-	LDA.w #vma(!VWFCHR)
+	LDA.w #vram(VWFCHR)
 	STA.b VWFV
 
 	LDA.w #HelpText
@@ -116,7 +116,7 @@ PrepareHelpBox:
 	JSR DrawNextVWFText
 	JSR DrawNextVWFText
 
-	LDA.w #vma(!BG3CHR+$0CC0)
+	LDA.w #vram(BG3CHR+$0CC0)
 	STA.b VWFV
 
 ;===================================================================================================
@@ -136,12 +136,12 @@ DrawNextVWFText:
 	CMP.w #$0080
 	BCC .next_char
 
-	LDA.w #NMIVector(NMI_TransferTextChars)
+	LDA.w #rtn(NMI_TransferTextChars)
 	JSR AddVectorAndWaitForNMI
 
 	CLC
 	LDA.b VWFV
-	ADC.w #vma($0340)
+	ADC.w #vram($0340)
 	STA.b VWFV
 
 	RTS
@@ -233,7 +233,7 @@ PrepareStatsBox:
 	JSR AddHelpBottom
 	JSR AddEmptyHelpRow
 
-	LDA.w #NMIVector(NMI_TransferPauseMenu)
+	LDA.w #rtn(NMI_TransferPauseMenu)
 	JSR AddNMIVector
 
 ;===================================================================================================

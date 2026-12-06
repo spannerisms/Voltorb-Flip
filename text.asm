@@ -36,10 +36,10 @@ DisplayTextBox:
 
 	JSR ResetVWF
 
-	LDA.w #vma(!VWFCHR)
+	LDA.w #vram(VWFCHR)
 	STA.b VWFV
 
-	LDA.w #NMIVector(NMI_TransferTextChars)
+	LDA.w #rtn(NMI_TransferTextChars)
 	JSR AddVectorAndWaitForNMI
 
 	LDA.w #3
@@ -59,6 +59,8 @@ DisplayTextBox:
 	PLP
 	RTS
 
+;---------------------------------------------------------------------------------------------------
+
 .draw_level
 	LDA.b LEVEL
 	AND.w #$000F
@@ -74,7 +76,7 @@ DisplayDarkTextBoxForLong:
 	SEP #$10
 
 	LDX.b #120
-	JSR WaitForNMI_x_times
+	JSR WaitForNMI.x_times
 
 ;===================================================================================================
 
@@ -198,10 +200,10 @@ ResetVWF:
 DrawOneCharFrame:
 	JSR DrawLetterToVWF
 
-	LDA.w #vma(!VWFCHR)
+	LDA.w #vram(VWFCHR)
 	STA.b VWFV
 
-	LDA.w #NMIVector(NMI_TransferTextChars)
+	LDA.w #rtn(NMI_TransferTextChars)
 	JMP AddVectorAndWaitForNMI
 
 ;===================================================================================================

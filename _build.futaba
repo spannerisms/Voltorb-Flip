@@ -1,0 +1,25 @@
+[FUTABA:assemble]
+
+assembly:
+	entry              = main.asm
+	type               = homebrew
+	output             = voltorbflip.sfc
+	addsymbols         = standard
+	nullfill           = random, boom
+	randomseed         = boom
+
+header:
+	autofill           = true
+	mapmode            = hirom
+	fastrom            = true
+	title              = Voltorb Flip
+	romsize            = 256KB
+	ramsize            = 2KB
+	region             = NA
+	extended           = true
+	gamecode           = VF E
+	makercode          = KB
+
+debug:
+	overflow           = error
+	tokens             = aggressive

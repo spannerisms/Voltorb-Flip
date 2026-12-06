@@ -1,4 +1,26 @@
 ;===================================================================================================
+
+BOARDMAP = $0000
+NOTESMAP = $0800
+BG3MAP = $D000
+
+BG1CHR = $2000
+BG3CHR = $6000
+VWFCHR = BG3CHR+$1000
+OAMCHR = $8000
+
+ROW1HINTAT = NOTESMAP+$00AC
+ROW2HINTAT = NOTESMAP+$01AC
+ROW3HINTAT = NOTESMAP+$02AC
+ROW4HINTAT = NOTESMAP+$03AC
+ROW5HINTAT = NOTESMAP+$04AC
+COL1HINTAT = NOTESMAP+$0584
+COL2HINTAT = NOTESMAP+$058C
+COL3HINTAT = NOTESMAP+$0594
+COL4HINTAT = NOTESMAP+$059C
+COL5HINTAT = NOTESMAP+$05A4
+
+;===================================================================================================
 ; Load A with 16bit vector in bank00 for an NMI routine to run
 ;===================================================================================================
 AddNMIVector:
@@ -16,6 +38,15 @@ Exit_NMI_Fast:
 	PLA
 	RTI
 
+;===================================================================================================
+
+ZeroLand: dw $0000
+FFLand: dw $FFFF
+E0Land: db $E0
+
+;===================================================================================================
+
+vector NMI
 NMI:
 	REP #$30
 
@@ -25,9 +56,8 @@ NMI:
 	LDA.l NMIWAIT
 	BNE Exit_NMI_Fast
 
-	JML .fast
+	JML &
 
-.fast
 	PHX
 	PHY
 	PHD
@@ -116,6 +146,8 @@ NMI:
 #NMI_Nothing:
 	RTS
 
+;===================================================================================================
+
 #NMIVectorsDone:
 	LDA.w #NMIVTop-1
 	STA.b NMIVX
@@ -162,6 +194,10 @@ NMI:
 
 ;---------------------------------------------------------------------------------------------------
 
+vector BRK
+vector IRQ
+vector COP
+vector ABORT
 NoVector:
 	RTI
 
@@ -177,7 +213,7 @@ NMI_TransferTileQueue:
 	LDA.w #BOARDUPDATES
 	STA.w DMA7ADDR
 
-	LDY.b #BOARDUPDATES>>16
+	LDY.b #^BOARDUPDATES
 	STY.w DMA7ADDRB
 
 	LDA.w BRDUPDATEX
@@ -248,7 +284,7 @@ NMI_StartWords:
 	LDA.w #24
 	STA.w DMA7SIZE
 
-	LDA.w #vma(!BG3MAP+$03D4)
+	LDA.w #vram(BG3MAP+$03D4)
 	STA.w VMADDR
 
 	STX.w DMA7ADDRB
@@ -295,7 +331,7 @@ NMI_DrawVoltorbIcons:
 
 	STX.w DMA7ADDRB
 
-	LDA.w #VoltorbHintIconList_end-VoltorbHintIconList
+	LDA.w #VoltorbHintIconList.size
 	STA.w DMA7SIZE
 
 	STX.w MDMAEN
@@ -305,25 +341,26 @@ NMI_DrawVoltorbIcons:
 ;---------------------------------------------------------------------------------------------------
 
 macro AddVoltorbIcon(vram)
-	dw vma(<vram>+$40), $0835
-	dw vma(<vram>+$42), $4835
-	dw vma(<vram>+$80), $0845
-	dw vma(<vram>+$82), $4845
+	dw vram({vram}+$40), $0835
+	dw vram({vram}+$42), $4835
+	dw vram({vram}+$80), $0845
+	dw vram({vram}+$82), $4845
 endmacro
+
 VoltorbHintIconList:
-	%AddVoltorbIcon(!ROW1HINTAT)
-	%AddVoltorbIcon(!ROW2HINTAT)
-	%AddVoltorbIcon(!ROW3HINTAT)
-	%AddVoltorbIcon(!ROW4HINTAT)
-	%AddVoltorbIcon(!ROW5HINTAT)
+	%AddVoltorbIcon(ROW1HINTAT)
+	%AddVoltorbIcon(ROW2HINTAT)
+	%AddVoltorbIcon(ROW3HINTAT)
+	%AddVoltorbIcon(ROW4HINTAT)
+	%AddVoltorbIcon(ROW5HINTAT)
 
-	%AddVoltorbIcon(!COL1HINTAT)
-	%AddVoltorbIcon(!COL2HINTAT)
-	%AddVoltorbIcon(!COL3HINTAT)
-	%AddVoltorbIcon(!COL4HINTAT)
-	%AddVoltorbIcon(!COL5HINTAT)
+	%AddVoltorbIcon(COL1HINTAT)
+	%AddVoltorbIcon(COL2HINTAT)
+	%AddVoltorbIcon(COL3HINTAT)
+	%AddVoltorbIcon(COL4HINTAT)
+	%AddVoltorbIcon(COL5HINTAT)
 
-.end
+^.size
 
 ;===================================================================================================
 
@@ -337,7 +374,7 @@ NMI_UpdateCoinDisplay:
 	LDA.w #COINCHARS0
 	STA.w DMA7ADDR
 
-	LDA.w #vma(!NOTESMAP+$05AC)
+	LDA.w #vram(NOTESMAP+$05AC)
 	STA.w VMADDR
 
 	LDA.w #16
@@ -347,12 +384,12 @@ NMI_UpdateCoinDisplay:
 
 	STA.w DMA7SIZE
 
-	LDA.w #vma(!NOTESMAP+$05EC)
+	LDA.w #vram(NOTESMAP+$05EC)
 	STA.w VMADDR
 
 	STX.w MDMAEN
 
-	LDA.w #vma(!NOTESMAP+$062C)
+	LDA.w #vram(NOTESMAP+$062C)
 	STA.w VMADDR
 
 	LDA.w #16
@@ -376,7 +413,7 @@ NMI_WriteLevelAndMemo:
 	LDA.w #.tiles
 	STA.w DMA7ADDR
 
-	LDA.w #.end-.tiles
+	LDA.w #.tiles.size
 	STA.w DMA7SIZE
 
 	STX.w MDMAEN
@@ -385,37 +422,37 @@ NMI_WriteLevelAndMemo:
 
 .tiles
 	; (L] Memo
-	dw vma(!NOTESMAP+$00B4), $250A
-	dw vma(!NOTESMAP+$00B6), $250B
-	dw vma(!NOTESMAP+$00B8), $250C
-	dw vma(!NOTESMAP+$00BA), $250D
-	dw vma(!NOTESMAP+$00BC), $250E
+	dw vram(NOTESMAP+$00B4), $250A
+	dw vram(NOTESMAP+$00B6), $250B
+	dw vram(NOTESMAP+$00B8), $250C
+	dw vram(NOTESMAP+$00BA), $250D
+	dw vram(NOTESMAP+$00BC), $250E
 
-	dw vma(!NOTESMAP+$00F4), $251A
-	dw vma(!NOTESMAP+$00F6), $251B
-	dw vma(!NOTESMAP+$00F8), $251C
-	dw vma(!NOTESMAP+$00FA), $251D
-	dw vma(!NOTESMAP+$00FC), $251E
+	dw vram(NOTESMAP+$00F4), $251A
+	dw vram(NOTESMAP+$00F6), $251B
+	dw vram(NOTESMAP+$00F8), $251C
+	dw vram(NOTESMAP+$00FA), $251D
+	dw vram(NOTESMAP+$00FC), $251E
 
 	; Level
-	dw vma(!NOTESMAP+$04F4), $24AC
-	dw vma(!NOTESMAP+$04FA), $24AD
+	dw vram(NOTESMAP+$04F4), $24AC
+	dw vram(NOTESMAP+$04FA), $24AD
 
-	dw vma(!NOTESMAP+$0534), $24BB
-	dw vma(!NOTESMAP+$0536), $24BC
-	dw vma(!NOTESMAP+$0538), $24BD
-	dw vma(!NOTESMAP+$053A), $24BE
+	dw vram(NOTESMAP+$0534), $24BB
+	dw vram(NOTESMAP+$0536), $24BC
+	dw vram(NOTESMAP+$0538), $24BD
+	dw vram(NOTESMAP+$053A), $24BE
 
 	; Coin box
-	dw vma(!NOTESMAP+$0678), $0C36
-	dw vma(!NOTESMAP+$067A), $0C37
-	dw vma(!NOTESMAP+$067C), $0C38
+	dw vram(NOTESMAP+$0678), $0C36
+	dw vram(NOTESMAP+$067A), $0C37
+	dw vram(NOTESMAP+$067C), $0C38
 
-	dw vma(!NOTESMAP+$06B8), $0C46
-	dw vma(!NOTESMAP+$06BA), $0C47
-	dw vma(!NOTESMAP+$06BC), $0C48
+	dw vram(NOTESMAP+$06B8), $0C46
+	dw vram(NOTESMAP+$06BA), $0C47
+	dw vram(NOTESMAP+$06BC), $0C48
 
-.end
+^..size
 
 ;===================================================================================================
 
@@ -423,38 +460,38 @@ NMI_WriteLevelAndControls:
 	LDA.w #.tiles
 	STA.w DMA7ADDR
 
-	LDA.w #.end-.tiles
+	LDA.w #.tiles.size
 
 	JMP NMI_WriteLevelAndMemo
 
 .tiles
 	; (A) Flip
-	dw vma(!NOTESMAP+$0134), $24CA
-	dw vma(!NOTESMAP+$0136), $24CB
-	dw vma(!NOTESMAP+$0138), $24CC
-	dw vma(!NOTESMAP+$013A), $24CD
-	dw vma(!NOTESMAP+$013C), $0000
+	dw vram(NOTESMAP+$0134), $24CA
+	dw vram(NOTESMAP+$0136), $24CB
+	dw vram(NOTESMAP+$0138), $24CC
+	dw vram(NOTESMAP+$013A), $24CD
+	dw vram(NOTESMAP+$013C), $0000
 
-	dw vma(!NOTESMAP+$0174), $24DA
-	dw vma(!NOTESMAP+$0176), $24DB
-	dw vma(!NOTESMAP+$0178), $24DC
-	dw vma(!NOTESMAP+$017A), $24DD
-	dw vma(!NOTESMAP+$017C), $0000
+	dw vram(NOTESMAP+$0174), $24DA
+	dw vram(NOTESMAP+$0176), $24DB
+	dw vram(NOTESMAP+$0178), $24DC
+	dw vram(NOTESMAP+$017A), $24DD
+	dw vram(NOTESMAP+$017C), $0000
 
 	; (B) Quit
-	dw vma(!NOTESMAP+$01B4), $24EA
-	dw vma(!NOTESMAP+$01B6), $24EB
-	dw vma(!NOTESMAP+$01B8), $24EC
-	dw vma(!NOTESMAP+$01BA), $24ED
-	dw vma(!NOTESMAP+$01BC), $24EE
+	dw vram(NOTESMAP+$01B4), $24EA
+	dw vram(NOTESMAP+$01B6), $24EB
+	dw vram(NOTESMAP+$01B8), $24EC
+	dw vram(NOTESMAP+$01BA), $24ED
+	dw vram(NOTESMAP+$01BC), $24EE
 
-	dw vma(!NOTESMAP+$01F4), $24FA
-	dw vma(!NOTESMAP+$01F6), $24FB
-	dw vma(!NOTESMAP+$01F8), $24FC
-	dw vma(!NOTESMAP+$01FA), $24FD
-	dw vma(!NOTESMAP+$01FC), $24FE
+	dw vram(NOTESMAP+$01F4), $24FA
+	dw vram(NOTESMAP+$01F6), $24FB
+	dw vram(NOTESMAP+$01F8), $24FC
+	dw vram(NOTESMAP+$01FA), $24FD
+	dw vram(NOTESMAP+$01FC), $24FE
 
-.end
+^..size
 
 ;===================================================================================================
 
@@ -462,38 +499,37 @@ NMI_WriteLevelAndMemoing:
 	LDA.w #.tiles
 	STA.w DMA7ADDR
 
-	LDA.w #.end-.tiles
+	LDA.w #.tiles.size
 
 	JMP NMI_WriteLevelAndMemo
 
 .tiles
 	; Face buttons
-	dw vma(!NOTESMAP+$0134), $0000
-	dw vma(!NOTESMAP+$0136), $2500
-	dw vma(!NOTESMAP+$0138), $2501
-	dw vma(!NOTESMAP+$013A), $2502
-	dw vma(!NOTESMAP+$013C), $0000
+	dw vram(NOTESMAP+$0134), $0000
+	dw vram(NOTESMAP+$0136), $2500
+	dw vram(NOTESMAP+$0138), $2501
+	dw vram(NOTESMAP+$013A), $2502
+	dw vram(NOTESMAP+$013C), $0000
 
-	dw vma(!NOTESMAP+$0174), $2510
-	dw vma(!NOTESMAP+$0176), $2511
-	dw vma(!NOTESMAP+$0178), $2512
-	dw vma(!NOTESMAP+$017A), $2513
-	dw vma(!NOTESMAP+$017C), $2514
+	dw vram(NOTESMAP+$0174), $2510
+	dw vram(NOTESMAP+$0176), $2511
+	dw vram(NOTESMAP+$0178), $2512
+	dw vram(NOTESMAP+$017A), $2513
+	dw vram(NOTESMAP+$017C), $2514
 
-	dw vma(!NOTESMAP+$01B4), $2503
-	dw vma(!NOTESMAP+$01B6), $2504
-	dw vma(!NOTESMAP+$01B8), $2505
-	dw vma(!NOTESMAP+$01BA), $2506
-	dw vma(!NOTESMAP+$01BC), $2507
+	dw vram(NOTESMAP+$01B4), $2503
+	dw vram(NOTESMAP+$01B6), $2504
+	dw vram(NOTESMAP+$01B8), $2505
+	dw vram(NOTESMAP+$01BA), $2506
+	dw vram(NOTESMAP+$01BC), $2507
 
-	dw vma(!NOTESMAP+$01F4), $0000
-	dw vma(!NOTESMAP+$01F6), $2515
-	dw vma(!NOTESMAP+$01F8), $2516
-	dw vma(!NOTESMAP+$01FA), $2517
-	dw vma(!NOTESMAP+$01FC), $0000
+	dw vram(NOTESMAP+$01F4), $0000
+	dw vram(NOTESMAP+$01F6), $2515
+	dw vram(NOTESMAP+$01F8), $2516
+	dw vram(NOTESMAP+$01FA), $2517
+	dw vram(NOTESMAP+$01FC), $0000
 
-.end
-
+^..size
 
 ;===================================================================================================
 
@@ -504,12 +540,12 @@ NMI_WriteLevelNumber:
 	AND.w #$0F
 	ORA.w #$24E0
 
-	LDY.w #vma(!NOTESMAP+$04FC)
+	LDY.w #vram(NOTESMAP+$04FC)
 	STY.w VMADDR
 	STA.w VMDATA
 
 	ORA.w #$24F0
-	LDY.w #vma(!NOTESMAP+$053C)
+	LDY.w #vram(NOTESMAP+$053C)
 	STY.w VMADDR
 	STA.w VMDATA
 
@@ -549,7 +585,7 @@ NMI_CreateTextBox:
 	LDA.w #$1801
 	STA.w DMA7MODE
 
-	LDA.w #vma(!BG3MAP+$0580)
+	LDA.w #vram(BG3MAP+$0580)
 	STA.w VMADDR
 
 	LDA.w #$0140
@@ -604,7 +640,7 @@ NMI_DeleteAllTextChars:
 	LDA.w #$1340
 	STA.w DMA7SIZE
 
-	LDA.w #vma(!BG3CHR+$0CC0)
+	LDA.w #vram(BG3CHR+$0CC0)
 	STA.w VMADDR
 
 	STX.w DMA7ADDRB
@@ -638,7 +674,7 @@ NMI_TransferTextChars:
 ;===================================================================================================
 
 NMI_TransferPauseMenu:
-	LDA.w #vma(!BG3MAP+$0800)
+	LDA.w #vram(BG3MAP+$0800)
 	STA.w VMADDR
 
 	LDA.w #PAUSEMAP
@@ -660,7 +696,7 @@ NMI_TransferPauseMenu:
 ;===================================================================================================
 
 NMI_DrawTotalCoins:
-	LDA.w #vma(!NOTESMAP+$0658)
+	LDA.w #vram(NOTESMAP+$0658)
 	STA.w VMADDR
 
 	LDA.w #TOTALTILESA
@@ -679,7 +715,7 @@ NMI_DrawTotalCoins:
 
 	STA.w DMA7SIZE
 
-	LDA.w #vma(!NOTESMAP+$0698)
+	LDA.w #vram(NOTESMAP+$0698)
 	STA.w VMADDR
 
 	STX.w MDMAEN

@@ -150,7 +150,7 @@ DrawCoins:
 	LDY.b #0
 	JSR .add_char
 
-	LDA.w #NMIVector(NMI_UpdateCoinDisplay)
+	LDA.w #rtn(NMI_UpdateCoinDisplay)
 	JSR AddNMIVector
 
 	RTS
@@ -198,14 +198,14 @@ DeleteExplosions:
 	LDA.w #$E0E0
 	STA.w EXPLOSIONOAM+0
 
-	JSR Clear3ExplosionSprites_loaded
+	JSR Clear3ExplosionSprites.loaded
 
 	LDA.b #$55
 	STA.b EXPLSX
 
 	REP #$20
 
-	LDA.w #NMIVector(NMI_DrawExplosion)
+	LDA.w #rtn(NMI_DrawExplosion)
 	JSR AddVectorAndWaitForNMI
 
 	SEP #$30
@@ -219,7 +219,7 @@ Clear3ExplosionSprites:
 
 	LDA.w #$E0E0
 
-Clear3ExplosionSprites_loaded:
+.loaded
 	STA.w EXPLOSIONOAM+4
 	STA.w EXPLOSIONOAM+8
 	STA.w EXPLOSIONOAM+12
@@ -314,13 +314,13 @@ PositionBigExplosion:
 AnimateExplosion:
 	REP #$20
 
-	LDA.w #NMIVector(NMI_DrawExplosion)
+	LDA.w #rtn(NMI_DrawExplosion)
 	JSR AddNMIVector
 
 	SEP #$30
 
 	LDX.b #$08
-	JMP WaitForNMI_x_times
+	JMP WaitForNMI.x_times
 
 ;===================================================================================================
 
@@ -332,7 +332,7 @@ RevealLevel:
 	SEP #$10
 
 	LDX.b #10
-	JSR WaitForNMI_x_times
+	JSR WaitForNMI.x_times
 
 	JSR WaitForInput
 
@@ -343,7 +343,7 @@ RevealLevel:
 DisableCursor:
 	REP #$20
 
-	LDA.w #NMIVector(NMI_DrawGameCursor)
+	LDA.w #rtn(NMI_DrawGameCursor)
 	JSR AddNMIVector
 
 	SEP #$20
@@ -472,10 +472,10 @@ CreateHintsBuffer:
 	STA.w HINTSBUFFER+$0004,Y
 
 	CLC
-	ADC.w #vma($0040)
+	ADC.w #vram($0040)
 	STA.w HINTSBUFFER+$0008,Y
 
-	ADC.w #vma($0040)
+	ADC.w #vram($0040)
 	STA.w HINTSBUFFER+$000C,Y
 
 	PLX
@@ -513,7 +513,7 @@ CreateHintsBuffer:
 	CPY.b #$90
 	BCC .next_hint_set
 
-	LDA.w #NMIVector(NMI_WriteVoltorbHints)
+	LDA.w #rtn(NMI_WriteVoltorbHints)
 	JSR AddNMIVector
 
 	SEP #$30
@@ -522,36 +522,19 @@ CreateHintsBuffer:
 ;---------------------------------------------------------------------------------------------------
 
 .vram_addresses
-	dw vma(!ROW1HINTAT+2)
-	dw vma(!ROW2HINTAT+2)
-	dw vma(!ROW3HINTAT+2)
-	dw vma(!ROW4HINTAT+2)
-	dw vma(!ROW5HINTAT+2)
+	dw vram(ROW1HINTAT+2)
+	dw vram(ROW2HINTAT+2)
+	dw vram(ROW3HINTAT+2)
+	dw vram(ROW4HINTAT+2)
+	dw vram(ROW5HINTAT+2)
 
-	dw vma(!COL1HINTAT+2)
-	dw vma(!COL2HINTAT+2)
-	dw vma(!COL3HINTAT+2)
-	dw vma(!COL4HINTAT+2)
-	dw vma(!COL5HINTAT+2)
+	dw vram(COL1HINTAT+2)
+	dw vram(COL2HINTAT+2)
+	dw vram(COL3HINTAT+2)
+	dw vram(COL4HINTAT+2)
+	dw vram(COL5HINTAT+2)
 
 ;===================================================================================================
-
-TransferTilesAndWaitForNMI_flipping:
-	LDA.b #$04
-	BRA TransferTilesAndWaitForNMI
-
-;---------------------------------------------------------------------------------------------------
-
-TransferTilesAndWaitForNMI_wait2:
-	LDA.b #$02
-	BRA TransferTilesAndWaitForNMI
-
-;---------------------------------------------------------------------------------------------------
-
-TransferTilesAndWaitForNMI_wait1:
-	LDA.b #$01
-
-;---------------------------------------------------------------------------------------------------
 
 TransferTilesAndWaitForNMI:
 	PHP
@@ -561,24 +544,42 @@ TransferTilesAndWaitForNMI:
 	AND.w #$00FF
 	PHA
 
-	LDA.w #NMIVector(NMI_DrawGameCursor)
+	LDA.w #rtn(NMI_DrawGameCursor)
 	JSR AddNMIVector
 
 	JSR PerformTileUpdates
 
 	PLA
 	TAX
-	JSR WaitForNMI_x_times
+	JSR WaitForNMI.x_times
 
 	PLP
 	RTS
+
+;---------------------------------------------------------------------------------------------------
+
+.flipping
+	LDA.b #$04
+	BRA TransferTilesAndWaitForNMI
+
+;---------------------------------------------------------------------------------------------------
+
+.wait2
+	LDA.b #$02
+	BRA TransferTilesAndWaitForNMI
+
+;---------------------------------------------------------------------------------------------------
+
+.wait1
+	LDA.b #$01
+	BRA TransferTilesAndWaitForNMI
 
 ;===================================================================================================
 
 RevealEveryTile:
 	SEP #$30
 
-	JSR TransferTilesAndWaitForNMI_wait2
+	JSR TransferTilesAndWaitForNMI.wait2
 
 	LDX.b #24
 	LDA.b #$80
@@ -589,7 +590,9 @@ RevealEveryTile:
 	DEX
 	BPL .next_tile_a
 
-	JSR TransferTilesAndWaitForNMI_wait1
+;---------------------------------------------------------------------------------------------------
+
+	JSR TransferTilesAndWaitForNMI.wait1
 
 	LDA.b #$81
 	JSR .reveal_step
@@ -610,7 +613,7 @@ RevealEveryTile:
 	DEX
 	BPL .next_tile_d
 
-	JSR TransferTilesAndWaitForNMI_flipping
+	JSR TransferTilesAndWaitForNMI.flipping
 
 	LDX.b #24
 
@@ -628,7 +631,7 @@ RevealEveryTile:
 	DEX
 	BPL .next_tile_e
 
-	JMP TransferTilesAndWaitForNMI_flipping
+	JMP TransferTilesAndWaitForNMI.flipping
 
 ;---------------------------------------------------------------------------------------------------
 
@@ -645,7 +648,7 @@ RevealEveryTile:
 	DEX
 	BPL .next_reveal
 
-	JMP TransferTilesAndWaitForNMI_flipping
+	JMP TransferTilesAndWaitForNMI.flipping
 
 ;===================================================================================================
 
@@ -700,7 +703,7 @@ HideColumn:
 	DEY
 	BNE .next_row_d
 
-	JSR TransferTilesAndWaitForNMI_flipping
+	JSR TransferTilesAndWaitForNMI.flipping
 
 	LDA.b #$82
 	JSR .one_column
@@ -721,7 +724,7 @@ HideColumn:
 	STA.w TILEDISP+15,X
 	STA.w TILEDISP+20,X
 
-	JMP TransferTilesAndWaitForNMI_flipping
+	JMP TransferTilesAndWaitForNMI.flipping
 
 ;===================================================================================================
 
@@ -738,6 +741,8 @@ DrawTotalCoins:
 	DEX
 	DEX
 	BNE .next_clear
+
+;---------------------------------------------------------------------------------------------------
 
 	LDA.w #WINNINGS
 	JSR SplitBCD
@@ -757,7 +762,7 @@ DrawTotalCoins:
 	CPX.b #16
 	BCC .next_draw
 
-	LDA.w #NMIVector(NMI_DrawTotalCoins)
+	LDA.w #rtn(NMI_DrawTotalCoins)
 	JSR AddNMIVector
 
 	RTS
@@ -779,6 +784,8 @@ PerformTileUpdates:
 
 	JMP .no_tile_change
 
+;---------------------------------------------------------------------------------------------------
+
 .yes_change
 	STA.b SCRATCH
 
@@ -788,6 +795,7 @@ PerformTileUpdates:
 	REP #$20
 
 	PHY
+
 	AND.w #$00FF
 	ASL
 	TAY
@@ -820,7 +828,7 @@ PerformTileUpdates:
 	TAY
 
 	LDA.w DrawAtOffset,Y
-	ADC.w #vma(!BOARDMAP)
+	ADC.w #vram(BOARDMAP)
 	STA.l BOARDUPDATES+$00,X
 	INC
 	STA.l BOARDUPDATES+$04,X
@@ -850,6 +858,8 @@ PerformTileUpdates:
 
 	SEP #$20
 
+;---------------------------------------------------------------------------------------------------
+
 .no_tile_change
 	LDA.w TILEMEMO,Y
 	BPL .no_note_change
@@ -867,7 +877,7 @@ PerformTileUpdates:
 	TAY
 
 	LDA.w DrawAtOffset,Y
-	ADC.w #vma(!NOTESMAP)
+	ADC.w #vram(NOTESMAP)
 	STA.l BOARDUPDATES+$00,X
 	ADC.w #$0002
 	STA.l BOARDUPDATES+$04,X
@@ -932,7 +942,7 @@ PerformTileUpdates:
 
 	REP #$30
 
-	LDA.w #NMIVector(NMI_TransferTileQueue)
+	LDA.w #rtn(NMI_TransferTileQueue)
 	JSR AddNMIVector
 
 	RTS
@@ -1016,7 +1026,7 @@ ScoreVTile:
 
 ;===================================================================================================
 
-function bta(r,c) = vma($84+($100*r+$08*c))
+function bta(r,c) => vram($84+($100*{r}+$08*{c}))
 
 DrawAtOffset:
 	dw bta(0, 0), bta(0, 1), bta(0, 2), bta(0, 3), bta(0, 4)

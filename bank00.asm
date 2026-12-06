@@ -1,10 +1,10 @@
+vector RESET
 Reset:
 	SEI
 	CLC
 	XCE
-	JML .fast
+	JML &
 
-.fast
 	ROL.w MEMSEL
 	STZ.w NMITIMEN
 
@@ -107,10 +107,10 @@ Reset:
 	LDA.w #BaseTileMap
 	STA.b DMA0ADDR
 
-	LDY.b #BaseTileMap>>16
+	LDY.b #^BaseTileMap
 	STY.b DMA0ADDRB
 
-	LDA.w #vma(!BOARDMAP)
+	LDA.w #vram(BOARDMAP)
 	STA.w VMADDR
 
 	LDA.w #$0800
@@ -118,32 +118,32 @@ Reset:
 
 	STX.w MDMAEN
 
-	LDY.b #TileGraphics>>16
+	LDY.b #^TileGraphics
 	STY.b DMA0ADDRB
 
-	LDA.w #vma(!BG1CHR)
+	LDA.w #vram(BG1CHR)
 	STA.w VMADDR
 
 	LDA.w #TileGraphics
 	STA.b DMA0ADDR
 
-	LDA.w #SpriteGraphics-TileGraphics
+	LDA.w #TileGraphics:size
 	STA.b DMA0SIZE
 
 	STX.w MDMAEN
 
-	LDA.w #BG3Graphics-SpriteGraphics
+	LDA.w #SpriteGraphics:size
 	STA.b DMA0SIZE
 
-	LDA.w #vma(!OAMCHR)
+	LDA.w #vram(OAMCHR)
 	STA.w VMADDR
 
 	STX.w MDMAEN
 
-	LDA.w #EndOfBG3-BG3Graphics
+	LDA.w #BG3Graphics:size
 	STA.b DMA0SIZE
 
-	LDA.w #vma(!BG3CHR)
+	LDA.w #vram(BG3CHR)
 	STA.w VMADDR
 
 	STX.w MDMAEN
@@ -156,7 +156,7 @@ Reset:
 	LDA.w #$1FFD
 	TCS
 
-	LDA.l NMIVectorsDone+1
+	LDA.l argof(NMIVectorsDone)
 	STA.b NMIVX
 
 	LDA.w #$FFFF
@@ -236,10 +236,10 @@ StartScreen:
 	ASL
 	ASL
 
-	LDA.w #NMIVector(NMI_DrawPressStart)
+	LDA.w #rtn(NMI_DrawPressStart)
 	BCC .visible
 
-	LDA.w #NMIVector(NMI_DeletePressStart)
+	LDA.w #rtn(NMI_DeletePressStart)
 
 .visible
 	JSR AddNMIVector
@@ -257,11 +257,6 @@ StartScreen:
 	BEQ .wait
 
 	JMP StartTheGame
-
-;===================================================================================================
-
-E0Land:
-	db $E0
 
 ;===================================================================================================
 
@@ -370,17 +365,6 @@ DeleteSRAM:
 
 ;===================================================================================================
 
-WaitForNMI_x_times:
-.wait
-	JSR WaitForNMI
-
-	DEX
-	BNE .wait
-
-	RTS
-
-;===================================================================================================
-
 AddVectorAndWaitForNMI:
 	JSR AddNMIVector
 
@@ -406,6 +390,16 @@ WaitForNMI:
 
 	PLA
 	PLP
+
+	RTS
+
+;---------------------------------------------------------------------------------------------------
+
+.x_times
+	JSR WaitForNMI
+
+	DEX
+	BNE .x_times
 
 	RTS
 
@@ -640,38 +634,38 @@ BaseTileMap:
 
 TheOnlyBGPalettes:
 ; HUD
-dw hexto555($28A068), hexto555($484040), hexto555($F8F8F8), hexto555($F84868)
-dw hexto555($28A068), hexto555($484040), hexto555($B8B8B8), hexto555($B80030)
-dw hexto555($28A068), hexto555($484040), hexto555($F8F8F8), hexto555($F84868)
-dw hexto555($28A068), hexto555($A0A0A8), hexto555($505058), hexto555($F8F8F8)
+dw col($28A068), col($484040), col($F8F8F8), col($F84868)
+dw col($28A068), col($484040), col($B8B8B8), col($B80030)
+dw col($28A068), col($484040), col($F8F8F8), col($F84868)
+dw col($28A068), col($A0A0A8), col($505058), col($F8F8F8)
 
 ; background
-dw hexto555($28A068), hexto555($28A068), hexto555($188060), hexto555($282828)
-dw hexto555($404040), hexto555($D0E8E0), hexto555($E07050), hexto555($40A840)
-dw hexto555($E8A038), hexto555($3090F8), hexto555($C060E0), hexto555($F8F8F8)
-dw hexto555($F8E018), hexto555($A8C8B8), hexto555($F8F8F8), hexto555($000000)
+dw col($28A068), col($28A068), col($188060), col($282828)
+dw col($404040), col($D0E8E0), col($E07050), col($40A840)
+dw col($E8A038), col($3090F8), col($C060E0), col($F8F8F8)
+dw col($F8E018), col($A8C8B8), col($F8F8F8), col($000000)
 
-dw hexto555($28A068), hexto555($28A068), hexto555($686870), hexto555($282828)
-dw hexto555($404040), hexto555($D0E8E0), hexto555($E07050), hexto555($A05850)
-dw hexto555($B88880), hexto555($808080), hexto555($A0B0A8), hexto555($F8F8F8)
-dw hexto555($F8E018), hexto555($A8C8B8), hexto555($F8F8F8), hexto555($A8C8B8)
+dw col($28A068), col($28A068), col($686870), col($282828)
+dw col($404040), col($D0E8E0), col($E07050), col($A05850)
+dw col($B88880), col($808080), col($A0B0A8), col($F8F8F8)
+dw col($F8E018), col($A8C8B8), col($F8F8F8), col($A8C8B8)
 
-dw hexto555($28A068), hexto555($28A068), hexto555($808080), hexto555($282828)
-dw hexto555($404040), hexto555($D0E8E0), hexto555($E8E878), hexto555($C0A838)
-dw hexto555($683028), hexto555($787878), hexto555($E860B0), hexto555($F8F8F8)
-dw hexto555($F8E018), hexto555($D840F8), hexto555($E860B0), hexto555($D840F8)
+dw col($28A068), col($28A068), col($808080), col($282828)
+dw col($404040), col($D0E8E0), col($E8E878), col($C0A838)
+dw col($683028), col($787878), col($E860B0), col($F8F8F8)
+dw col($F8E018), col($D840F8), col($E860B0), col($D840F8)
 
 ;===================================================================================================
 
 TheOnlySPPalettes:
-dw hexto555($28A068), hexto555($28A068), hexto555($686870), hexto555($282828)
-dw hexto555($404040), hexto555($D0E8E0), hexto555($785820), hexto555($F8B830)
-dw hexto555($683028), hexto555($F84030), hexto555($000000), hexto555($000000)
-dw hexto555($F8E018), hexto555($000000), hexto555($000000), hexto555($000000)
+dw col($28A068), col($28A068), col($686870), col($282828)
+dw col($404040), col($D0E8E0), col($785820), col($F8B830)
+dw col($683028), col($F84030), col($000000), col($000000)
+dw col($F8E018), col($000000), col($000000), col($000000)
 
-dw hexto555($28A068), hexto555($000000), hexto555($B84018), hexto555($804050)
-dw hexto555($404040), hexto555($F85070), hexto555($F8D890), hexto555($F8C840)
-dw hexto555($F88858), hexto555($000000), hexto555($000000), hexto555($000000)
-dw hexto555($000000), hexto555($A8B8A8), hexto555($000000), hexto555($000000)
+dw col($28A068), col($000000), col($B84018), col($804050)
+dw col($404040), col($F85070), col($F8D890), col($F8C840)
+dw col($F88858), col($000000), col($000000), col($000000)
+dw col($000000), col($A8B8A8), col($000000), col($000000)
 
 ;===================================================================================================
